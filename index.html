@@ -117,8 +117,8 @@ dialog h2{font-size:24px;margin-bottom:6px}
 .err{color:var(--redink);font-weight:600;margin-top:12px;min-height:1px}
 .pie{display:flex;gap:10px;margin-top:18px}
 .pie .btn{flex:1;min-height:56px;font-size:18px}
-.a-prov{grid-column:1/-1;min-height:64px;flex-direction:row;align-items:center;justify-content:flex-start;gap:12px;background:light-dark(#ffe3dc,#3a221d);color:light-dark(#6b1e10,#ffd3c9)}
-.a-prov small{margin-left:auto}
+.a-prov{background:light-dark(#ffe3dc,#3a221d);color:light-dark(#6b1e10,#ffd3c9)}
+.a-fle{background:light-dark(#ffe9c7,#3a2e1a);color:light-dark(#5a3a00,#ffe1a8)}
 .dtot{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
 .dtot .big.p{color:var(--lime)}
 #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 20px;border-radius:99px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .2s;z-index:20}
@@ -150,7 +150,7 @@ footer{padding:30px 0 calc(40px + env(safe-area-inset-bottom))}
     <div class="trio">
       <div><b id="hVen">$0</b><span>Vendí</span></div>
       <div><b id="hCos">$0</b><span>Me costó ese limón</span></div>
-      <div><b id="hGas">$0</b><span>Gastos del puesto</span></div>
+      <div><b id="hGas">$0</b><span>Gastos y fletes</span></div>
     </div>
     <div class="stock"><span>Limón que queda en el puesto</span><b id="hStock">0</b></div>
   </div></div>
@@ -158,7 +158,8 @@ footer{padding:30px 0 calc(40px + env(safe-area-inset-bottom))}
     <div class="acciones">
       <button class="acc a-ven" data-f="venta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v10M9 9.5c0-1 1.3-1.8 3-1.8s3 .8 3 1.8-1.3 1.7-3 2-3 1-3 2 1.3 1.8 3 1.8 3-.8 3-1.8"/></svg>Vendí<small>De contado o fiado</small></button>
       <button class="acc a-ent" data-f="entrada"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="13" rx="8" ry="6.5"/><path d="M12 6.5c0-2 1.5-3.5 4-3.5"/></svg>Entró limón<small>Lo que compré</small></button>
-      <button class="acc a-gas" data-f="gasto"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg>Pagué un gasto<small>Renta, bolsas, flete…</small></button>
+      <button class="acc a-gas" data-f="gasto"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg>Pagué un gasto<small>Renta, bolsas, cargador…</small></button>
+      <button class="acc a-fle" data-f="flete"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 6h12v10H2zM14 10h4l4 4v2h-8z"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="18" r="2"/></svg>Pagué un flete<small>Traer o llevar limón</small></button>
       <button class="acc a-abo" data-f="abono"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 12l5 5L20 6"/></svg>Me pagaron<small>Un cliente me abonó</small></button>
       <button class="acc a-prov" data-f="abonoProv"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 12h14M13 6l6 6-6 6"/></svg>Le pagué a un proveedor<small>Abono a lo que debo</small></button>
     </div>
@@ -207,6 +208,7 @@ footer{padding:30px 0 calc(40px + env(safe-area-inset-bottom))}
     </div>
     <div class="card" id="cAbonos"></div>
     <div class="card" id="cKilos"></div>
+    <div class="card" id="cFletes"></div>
     <div class="card" id="cGastos"></div>
     <div class="card">
       <h3>Mandar el resumen</h3>
@@ -262,7 +264,7 @@ footer{padding:30px 0 calc(40px + env(safe-area-inset-bottom))}
     <div class="pie"><button type="button" class="btn sec" id="fCancel">Cancelar</button><button type="submit" class="btn">Guardar</button></div>
   </form>
 </dialog>
-<datalist id="clientes"></datalist><datalist id="proveedores"></datalist>
+<datalist id="clientes"></datalist><datalist id="proveedores"></datalist><datalist id="fleteros"></datalist>
 <div id="toast" role="status"></div>
 
 <script>
@@ -291,16 +293,17 @@ function aviso(t){const e=$('aviso');e.textContent=t||'';e.classList.toggle('on'
 function costoProm(){let k=0,t=0;for(const m of todos())if(m.tipo==='entrada'){k+=num(m.cant);t+=num(m.total)}return k?t/k:0}
 function calc(a,b){
   const cp=costoProm();
-  const r={ventas:0,contado:0,fiado:0,nC:0,nF:0,kVend:0,kEnt:0,pagoLimon:0,compraFiada:0,kMerma:0,gastos:0,abonos:0,abonosProvCli:0,abonosMios:0,porC:{}};
+  const r={ventas:0,contado:0,fiado:0,nC:0,nF:0,kVend:0,kEnt:0,pagoLimon:0,compraFiada:0,kMerma:0,gastos:0,fletes:0,nFletes:0,porF:{},abonos:0,abonosProvCli:0,abonosMios:0,porC:{}};
   for(const[f,l]of Object.entries(dias)){if(f<a||f>b)continue;for(const m of l){const t=num(m.total),c=num(m.cant);
     if(m.tipo==='venta'){r.ventas+=t;r.kVend+=c;if(m.pago==='fiado'){r.fiado+=t;r.nF++}else{r.contado+=t;r.nC++}}
     else if(m.tipo==='entrada'){r.kEnt+=c;r.pagoLimon+=t;if(m.pago==='fiado')r.compraFiada+=t}
     else if(m.tipo==='merma')r.kMerma+=c;
+    else if(m.tipo==='flete'){r.fletes+=t;r.nFletes++;const k=(m.cliente||'').trim()||'Sin nombre';r.porF[k]=(r.porF[k]||0)+t}
     else if(m.tipo==='gasto'){r.gastos+=t;const k=(m.concepto||'Otro').trim()||'Otro';r.porC[k]=(r.porC[k]||0)+t}
     else if(m.tipo==='abono'){if(m.destino==='proveedor')r.abonosProvCli+=t;else r.abonos+=t}
     else if(m.tipo==='abonoProv')r.abonosMios+=t}}
   r.cp=cp;r.costoVend=r.kVend*cp;r.costoMerma=r.kMerma*cp;
-  r.ganancia=r.ventas-r.costoVend-r.costoMerma-r.gastos;
+  r.ganancia=r.ventas-r.costoVend-r.costoMerma-r.fletes-r.gastos;
   r.entro=r.contado+r.abonos;
   return r}
 function stock(){let s=0;for(const m of todos()){const c=num(m.cant);if(m.tipo==='entrada')s+=c;else if(m.tipo==='venta'||m.tipo==='merma')s-=c}return s}
@@ -327,7 +330,7 @@ function render(){
   const h=hoy(),r=calc(h,h);
   $('hFecha').textContent=nomDia(h);
   $('hGan').textContent=din(r.ganancia);$('hGan').classList.toggle('neg',r.ganancia<0);
-  $('hVen').textContent=din(r.ventas);$('hCos').textContent=din(r.costoVend+r.costoMerma);$('hGas').textContent=din(r.gastos);
+  $('hVen').textContent=din(r.ventas);$('hCos').textContent=din(r.costoVend+r.costoMerma);$('hGas').textContent=din(r.gastos+r.fletes);
   $('hStock').textContent=cant(stock());
   $('hNC').textContent=r.nC;$('hNF').textContent=r.nF;$('hAb').textContent=din(r.abonos);$('hEf').textContent=din(r.entro);
   $('hAbP').textContent=din(r.abonosMios);$('hAbC').textContent=din(r.abonosProvCli);
@@ -336,9 +339,10 @@ function render(){
   $('hNota').textContent=!hay.some(m=>m.tipo==='entrada')&&hay.some(m=>m.tipo==='venta')?'Para saber cuánto ganas de verdad, apunta también el limón que compras en “Entró limón”.':'';
   renderDeudas();renderCuentas();renderMovs();
   const cl=new Set(),pr=new Set();
-  for(const m of hay){if(m.tipo==='entrada'||m.tipo==='abonoProv'){if(m.cliente)pr.add(String(m.cliente).trim())}else if(m.cliente)cl.add(String(m.cliente).trim());if(m.proveedor)pr.add(String(m.proveedor).trim())}
+  const fl=new Set();
+  for(const m of hay){if(m.tipo==='flete'){if(m.cliente)fl.add(String(m.cliente).trim());continue}if(m.tipo==='entrada'||m.tipo==='abonoProv'){if(m.cliente)pr.add(String(m.cliente).trim())}else if(m.cliente)cl.add(String(m.cliente).trim());if(m.proveedor)pr.add(String(m.proveedor).trim())}
   const opts=s=>[...s].sort((a,b)=>a.localeCompare(b,'es')).map(n=>`<option value="${esc(n)}">`).join('');
-  $('clientes').innerHTML=opts(cl);$('proveedores').innerHTML=opts(pr);
+  $('clientes').innerHTML=opts(cl);$('proveedores').innerHTML=opts(pr);$('fleteros').innerHTML=opts(fl);
 }
 let lado='clientes';
 function histFila(x,prov){const m=x.m,f=esc(nomDia(m.fecha));let t;
@@ -365,8 +369,8 @@ function renderDeudas(){
 $('lados').addEventListener('click',e=>{const b=e.target.closest('[data-l]');if(b){lado=b.dataset.l;renderDeudas()}});
 function barra(t,v,max,col,sig){return`<div class="b"><div class="t"><span>${t}</span><b>${sig||''}${din(v)}</b></div><div class="r"><i style="width:${max?Math.min(100,Math.abs(v)/max*100):0}%;background:${col}"></i></div></div>`}
 function renderCuentas(){
-  const[a,b]=rango(periodo),r=calc(a,b),max=Math.max(r.ventas,r.costoVend+r.costoMerma+r.gastos,1);
-  $('cBar').innerHTML=barra('Vendí',r.ventas,max,'#9bd14b')+barra('Lo que me costó el limón vendido',r.costoVend,max,'#e3b23c','-')+(r.costoMerma?barra('Limón echado a perder',r.costoMerma,max,'#ff6f59','-'):'')+barra('Gastos del puesto',r.gastos,max,'#8aa19a','-')
+  const[a,b]=rango(periodo),r=calc(a,b),max=Math.max(r.ventas,r.costoVend+r.costoMerma+r.fletes+r.gastos,1);
+  $('cBar').innerHTML=barra('Vendí',r.ventas,max,'#9bd14b')+barra('Lo que me costó el limón vendido',r.costoVend,max,'#e3b23c','-')+(r.costoMerma?barra('Limón echado a perder',r.costoMerma,max,'#ff6f59','-'):'')+barra('Fletes',r.fletes,max,'#d98c1f','-')+barra('Gastos del puesto',r.gastos,max,'#8aa19a','-')
     +`<div class="res"><span><b style="font-size:18px">Gané</b><br><span class="mut">ya sin gastos</span></span><b class="${r.ganancia<0?'neg':''}">${din(r.ganancia)}</b></div>`
     +(r.cp?`<p class="mut" style="margin:8px 0 0">El limón te sale en promedio a ${din(r.cp)} por ${esc(u())}.</p>`:'');
   $('cNC').textContent=r.nC;$('cMC').textContent=din(r.contado);
@@ -375,10 +379,12 @@ function renderCuentas(){
   $('cAbonos').innerHTML='<h3>Abonos</h3>'+fl('Clientes que me abonaron a mí',din(r.abonos))+fl('Clientes que le abonaron a mi proveedor',din(r.abonosProvCli))+fl('Yo le aboné a mis proveedores',din(r.abonosMios))
     +`<p class="mut" style="margin:8px 0 0">Hoy me deben ${din(conSaldo(deudas()).reduce((s,d)=>s+d.saldo,0))} y yo debo ${din(conSaldo(deudasProv()).reduce((s,d)=>s+d.saldo,0))} a proveedores.</p>`;
   $('cKilos').innerHTML='<h3>Limón</h3>'+fl('Entró',esc(cant(r.kEnt)))+fl('Salió vendido',esc(cant(r.kVend)))+(r.kMerma?fl('Se echó a perder',esc(cant(r.kMerma))):'')+fl('Compré en total',din(r.pagoLimon))+(r.compraFiada?fl('De eso, quedé a deber',din(r.compraFiada)):'')+fl('Queda en el puesto ahora',esc(cant(stock())));
+  const fs=Object.entries(r.porF).sort((x,y)=>y[1]-x[1]),fm=fs[0]?.[1]||1;
+  $('cFletes').innerHTML='<h3>Fletes</h3>'+(r.nFletes?fl('Pagué de fletes',din(r.fletes))+fl('Viajes',r.nFletes)+(fs.length>1||fs[0]?.[0]!=='Sin nombre'?'<div class="barras">'+fs.map(([k,v])=>barra(esc(k),v,fm,'#d98c1f')).join('')+'</div>':''):'<p class="mut" style="margin:0">No hay fletes en estas fechas.</p>');
   const gs=Object.entries(r.porC).sort((x,y)=>y[1]-x[1]),gm=gs[0]?.[1]||1;
   $('cGastos').innerHTML='<h3>¿En qué se fueron los gastos?</h3>'+(gs.length?'<div class="barras">'+gs.map(([k,v])=>barra(esc(k),v,gm,'#8aa19a')).join('')+'</div>':'<p class="mut" style="margin:0">No hay gastos en estas fechas.</p>');
 }
-const TIPOS={entrada:['Entró limón','#9bd14b'],venta:['Vendí','#e3b23c'],gasto:['Gasto','#8aa19a'],abono:['Me pagaron','#4d9de0'],abonoProv:['Le pagué al proveedor','#ff6f59'],merma:['Se echó a perder','#ff6f59']};
+const TIPOS={entrada:['Entró limón','#9bd14b'],venta:['Vendí','#e3b23c'],gasto:['Gasto','#8aa19a'],abono:['Me pagaron','#4d9de0'],abonoProv:['Le pagué al proveedor','#ff6f59'],flete:['Flete','#d98c1f'],merma:['Se echó a perder','#ff6f59']};
 function renderMovs(){
   if(!$('mFecha').value)$('mFecha').value=hoy();
   const f=$('mFecha').value,l=(dias[f]||[]).slice().sort((a,b)=>(b.ts||0)-(a.ts||0));
@@ -388,6 +394,7 @@ function renderMovs(){
     else if(m.tipo==='gasto')d=m.concepto||'';
     else if(m.tipo==='abono')d=(m.cliente||'')+(m.destino==='proveedor'?' · se lo dio a '+(m.proveedor||''):'');
     else if(m.tipo==='abonoProv')d=m.cliente||'';
+    else if(m.tipo==='flete')d=(m.cliente||'')+(m.nota?(m.cliente?' · ':'')+m.nota:'');
     else if(m.tipo==='merma')d=cant(num(m.cant));
     const hora=m.ts?new Date(m.ts).toLocaleTimeString('es-MX',{hour:'numeric',minute:'2-digit'}):'';
     return`<div data-id="${esc(m.id)}"><div class="mov"><span class="ic" style="background:${c}"></span><div class="tx"><div>${t}</div><div class="mut">${esc(d)}${hora?' · '+esc(hora):''}</div></div><div class="mt">${m.tipo==='merma'?'':din(num(m.total))}</div><button class="del" data-del>Borrar</button></div></div>`}).join('')
@@ -414,7 +421,7 @@ function borrar(f,id){dias[f]=(dias[f]||[]).filter(x=>x.id!==id);if(!dias[f].len
 
 /* ---------- formulario ---------- */
 const dlg=$('dlg');let tipo='venta',pago='contado',destino='mi',totalManual=false;
-const CONC=['Renta del puesto','Bolsas','Flete / pasaje','Cargador','Comida','Luz','Báscula','Limpieza'];
+const CONC=['Renta del puesto','Bolsas','Pasaje','Cargador','Comida','Luz','Báscula','Limpieza'];
 $('concs').innerHTML=CONC.map(c=>`<button type="button" class="chip" aria-pressed="false" data-c="${c}">${c}</button>`).join('');
 $('concs').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;$('f-concepto').value=b.dataset.c;marcarConc()});
 $('f-concepto').addEventListener('input',marcarConc);
@@ -442,24 +449,26 @@ function abrir(t,pre={}){
     gasto:{t:'Pagué un gasto',c:['concepto','total','fecha']},
     abono:{t:'Un cliente me pagó',c:['nombre','total','destino','fecha']},
     abonoProv:{t:'Le pagué a un proveedor',c:['nombre','total','fecha']},
+    flete:{t:'Pagué un flete',c:['nombre','total','fecha']},
     merma:{t:'Se echó a perder limón',c:['cant','fecha']}}[t];
   $('fT').textContent=cfgF.t;
   for(const k of['pago','concepto','nombre','cant','precio','total','destino','prov','fecha'])$('w-'+k).hidden=!cfgF.c.includes(k);
-  $('f-nombre').setAttribute('list',esProv()?'proveedores':'clientes');
+  $('f-nombre').setAttribute('list',t==='flete'?'fleteros':esProv()?'proveedores':'clientes');
   $('l-pago').textContent=t==='entrada'?'¿Cómo lo pagaste?':'¿Cómo pagó?';
   $('pCont').textContent=t==='entrada'?'Pagué completo':'De contado';
   $('pFia').textContent=t==='entrada'?'Quedé a deber':'Fiado';
   $('l-cant').textContent=t==='merma'?`¿Cuánto se echó a perder? (${u()})`:t==='entrada'?`¿Cuánto limón entró? (${u()})`:`¿Cuánto limón? (${u()})`;
   $('l-precio').textContent=t==='entrada'?`¿A cómo te lo dieron? ($ por ${u()})`:`¿A cómo lo diste? ($ por ${u()})`;
-  $('l-total').textContent=t==='venta'?'Total que cobré $':t==='entrada'?'Total del limón $':t==='abono'?'¿Cuánto abonó? $':t==='abonoProv'?'¿Cuánto le abonaste? $':'¿Cuánto pagaste? $';
+  $('l-total').textContent=t==='venta'?'Total que cobré $':t==='entrada'?'Total del limón $':t==='abono'?'¿Cuánto abonó? $':t==='abonoProv'?'¿Cuánto le abonaste? $':t==='flete'?'¿Cuánto pagaste de flete? $':'¿Cuánto pagaste? $';
   if(t==='abono')$('l-nombre').textContent='¿Qué cliente pagó?';
   if(t==='abonoProv')$('l-nombre').textContent='¿A qué proveedor le pagaste?';
+  if(t==='flete')$('l-nombre').textContent='¿A quién le pagaste el flete? (si quieres)';
   $('f-nombre').value=pre.nombre||'';$('f-prov').value='';$('f-cant').value='';$('f-total').value=pre.total??'';$('f-concepto').value='';marcarConc();
   $('f-precio').value=(t==='venta'||t==='entrada')?ultimoPrecio(t):'';
   $('f-fecha').value=hoy();$('fErr').textContent='';
   setPago('contado');setDestino('mi');if(t==='abono')$('w-prov').hidden=true;else $('w-prov').hidden=true;
   dlg.showModal();
-  setTimeout(()=>{const first=(t==='abono'||t==='abonoProv')?(pre.nombre?$('f-total'):$('f-nombre')):t==='gasto'?$('f-total'):$('f-cant');first.focus()},50);
+  setTimeout(()=>{const first=(t==='abono'||t==='abonoProv')?(pre.nombre?$('f-total'):$('f-nombre')):(t==='gasto'||t==='flete')?$('f-total'):$('f-cant');first.focus()},50);
 }
 function autoTotal(){if(totalManual)return;const c=num($('f-cant').value),p=num($('f-precio').value);if(c>0&&p>0)$('f-total').value=Math.round(c*p*100)/100}
 $('f-cant').addEventListener('input',autoTotal);
@@ -500,7 +509,7 @@ document.querySelector("[data-unidad]").addEventListener('change',async e=>{cfg=
 $('copiar').addEventListener('click',async()=>{
   const[a,b]=rango(periodo),r=calc(a,b),nom={hoy:'Hoy',semana:'Esta semana',mes:'Este mes',todo:'Desde el inicio'}[periodo];
   const ds=conSaldo(deudas()),ps=conSaldo(deudasProv());
-  const txt=`Limones · ${nom}\nVendí: ${din(r.ventas)}\nCosto del limón: ${din(r.costoVend+r.costoMerma)}\nGastos: ${din(r.gastos)}\nGané: ${din(r.ganancia)}\nDe contado: ${r.nC} (${din(r.contado)}) · Fiado: ${r.nF} (${din(r.fiado)})\nQueda: ${cant(stock())}\nAbonos de clientes: ${din(r.abonos+r.abonosProvCli)} · Yo aboné a proveedores: ${din(r.abonosMios)}\nMe deben: ${din(ds.reduce((s,d)=>s+d.saldo,0))}`+(ds.length?'\n'+ds.map(d=>`- ${d.nombre}: ${din(d.saldo)}`).join('\n'):'')+`\nYo debo: ${din(ps.reduce((s,d)=>s+d.saldo,0))}`+(ps.length?'\n'+ps.map(d=>`- ${d.nombre}: ${din(d.saldo)}`).join('\n'):'');
+  const txt=`Limones · ${nom}\nVendí: ${din(r.ventas)}\nCosto del limón: ${din(r.costoVend+r.costoMerma)}\nFletes: ${din(r.fletes)} (${r.nFletes} viajes)\nGastos: ${din(r.gastos)}\nGané: ${din(r.ganancia)}\nDe contado: ${r.nC} (${din(r.contado)}) · Fiado: ${r.nF} (${din(r.fiado)})\nQueda: ${cant(stock())}\nAbonos de clientes: ${din(r.abonos+r.abonosProvCli)} · Yo aboné a proveedores: ${din(r.abonosMios)}\nMe deben: ${din(ds.reduce((s,d)=>s+d.saldo,0))}`+(ds.length?'\n'+ds.map(d=>`- ${d.nombre}: ${din(d.saldo)}`).join('\n'):'')+`\nYo debo: ${din(ps.reduce((s,d)=>s+d.saldo,0))}`+(ps.length?'\n'+ps.map(d=>`- ${d.nombre}: ${din(d.saldo)}`).join('\n'):'');
   try{await navigator.clipboard.writeText(txt);toast('Resumen copiado')}catch(x){toast('No se pudo copiar')}});
 
 render();

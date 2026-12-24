@@ -1,6 +1,6 @@
 // Guarda la app en el celular para que abra al instante, con o sin internet.
 // Al publicar cambios hay que subir este número y el de index.html (VERSION).
-const VERSION='4',CACHE='limones-v'+VERSION;
+const VERSION='5',CACHE='limones-v'+VERSION;
 const ARCHIVOS=['./','index.html','manifest.json','icon-180.png','icon-192.png','icon-512.png'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ARCHIVOS.map(a=>new Request(a,{cache:'reload'})))).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil((async()=>{

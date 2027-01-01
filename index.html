@@ -151,6 +151,7 @@ body:has(dialog[open]){overflow:hidden}
 #toast{display:flex;gap:16px;align-items:center;width:max-content;max-width:92vw;border-radius:18px}#toast.on{pointer-events:auto}
 #toast button{background:none;border:0;color:inherit;text-decoration:underline;font-weight:700;min-height:44px}
 #toast button:empty{display:none}
+.btn:disabled{opacity:.4}
 
 /* Hoy: primero el número que importa, sobre la foto */
 @media(min-width:400px){.wrap{padding-left:max(24px,env(safe-area-inset-left));padding-right:max(24px,env(safe-area-inset-right))}}
@@ -283,6 +284,12 @@ nav .n{line-height:1.4;background:#b9361f}
     <p class="hint">Con “Kilos”, en cada apunte puedes elegir si fue por kilos o por bultos.</p>
     <div id="uConf" hidden><p class="hint rojo" id="uTxt"></p><button class="btn" id="uSi">Sí, cambiar</button></div>
   </div>
+  <details class="card" id="cero">
+    <summary>Empezar de cero</summary>
+    <p class="mut" style="margin:0 0 8px" id="ceroTxt"></p>
+    <label class="fld"><span>Para confirmar, escribe BORRAR</span><input id="ceroIn" autocomplete="off" autocorrect="off" autocapitalize="characters"></label>
+    <button class="btn rojo" id="ceroSi" style="width:100%;margin-top:16px" disabled>Borrar todos los apuntes</button>
+  </details>
 </div></section>
 
 <section class="view" id="v-movs"><div class="wrap">
@@ -320,7 +327,7 @@ nav .n{line-height:1.4;background:#b9361f}
 <script>
 'use strict';
 {
-const VERSION='6'; // igual que en sw.js
+const VERSION='7'; // igual que en sw.js
 const $=i=>document.getElementById(i);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pad=n=>String(n).padStart(2,'0');
@@ -447,7 +454,7 @@ function filaMov(m,conDia){const[t,c]=TIPOS[m.tipo]||['Otro','#999'],d=[];
   return`<button class="mov" data-id="${esc(m.id)}" data-dia="${esc(m.fecha)}"><span class="ic" style="background:${c}"></span><span class="tx"><b style="display:block">${t}</b><span class="mut">${esc(d.join(' · '))}</span></span><span class="mt">${m.total?din(num(m.total)):''}</span><span class="fle" aria-hidden="true">›</span></button>`}
 const recientes=(a,b)=>a.fecha<b.fecha?1:a.fecha>b.fecha?-1:(b.ts||0)-(a.ts||0);
 
-function render(){E=costear();renderHoy();renderDeudas();renderCuentas();renderMovs();revisarCopia()}
+function render(){E=costear();renderHoy();renderDeudas();renderCuentas();renderMovs();revisarCopia();ceroTexto()}
 function renderHoy(){const h=hoy(),r=calc(h,h),g=r2(r.ganancia);
   $('hFecha').textContent=nomDia(h);$('hLbl').textContent=g<0?'Hoy voy abajo (ya con limón, fletes y gastos)':'Lo que gané hoy (ya sin gastos)';
   $('hGan').textContent=din(g);$('hGan').classList.toggle('largo',din(g).length>8);const hr=new Date().getHours();$('foto').className=hr>=19||hr<6?'noche':hr>=16?'tarde':'';$('hGan').classList.toggle('neg',g<0);
@@ -649,6 +656,16 @@ $('unidad').onchange=e=>{const x=e.target.value;if(x===u()){$('uConf').hidden=tr
 const banda=document.querySelector('.band'),medir=()=>{if(banda.offsetHeight)$('foto').style.height=banda.getBoundingClientRect().bottom+scrollY+'px'};
 for(const e of[banda,$('avisos')])new ResizeObserver(medir).observe(e);
 const bajar=()=>document.body.classList.toggle('bajo',scrollY>24);addEventListener('scroll',bajar,{passive:true});
+/* ---------- empezar de cero ---------- */
+const ceroLimpio=()=>{$('ceroIn').value='';$('ceroSi').disabled=true};
+function ceroTexto(){const n=todos().length;$('ceroTxt').textContent=n?`Se borran ${n===1?'el único apunte':'los '+n+' apuntes'} de este celular: ventas, compras, gastos, deudas y nombres. Si los quieres conservar, primero toca “Guardar copia”.`:'No hay apuntes. La aplicación ya está en cero.'}
+$('cero').ontoggle=()=>{if(!$('cero').open)ceroLimpio()};
+$('ceroIn').oninput=e=>{$('ceroSi').disabled=norm(e.target.value)!=='borrar'||!todos().length};
+$('ceroSi').onclick=async()=>{if(norm($('ceroIn').value)!=='borrar')return;const antes={...dias},copia=ultima();$('ceroSi').disabled=true;
+  if(!await cambiar((dia,n)=>{for(const f in dias)n[f]=[]}))return ceroLimpio();
+  try{localStorage.removeItem(LS)}catch(e){}
+  $('cero').open=false;ceroLimpio();revisarCopia();ver('hoy');
+  toast('Listo, la aplicación quedó en cero','Deshacer',async()=>{if(await cambiar((dia,n)=>{for(const f in antes)n[f]=[...antes[f],...(dias[f]||[])]})){try{if(copia)localStorage.setItem(LS,copia)}catch(e){}revisarCopia();toast('Se recuperaron los apuntes')}})};
 /* ---------- arrancar ---------- */
 let diaPintado=hoy();
 document.addEventListener('visibilitychange',()=>{if(document.hidden)return;const h=hoy();if(h!==diaPintado){if(ancla===diaPintado)ancla=h;if(diaVisto===diaPintado)diaVisto=h;diaPintado=h;render()}navigator.serviceWorker?.getRegistration?.().then(r=>r?.update()).catch(()=>{})});
